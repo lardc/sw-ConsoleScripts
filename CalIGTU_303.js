@@ -592,8 +592,8 @@ function CIGTU_ApplyHMIUArgs(calType, rangeId, rangeMin, rangeMax, count, verifi
 	cigtu_Res = resistance;
 	CIGTU_Initialize();
 }
-
-function CIGTU_VerifyVmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
+// Задать данные верификации - 0, 2, 30, 15, сколько итераций?, размер сопротивления
+function CIGTU_VerifyVmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Vmes, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
@@ -606,8 +606,8 @@ function CIGTU_VerifyVmes(rangeId, rangeMin, rangeMax, count, verificationCount,
 		cigtu_HMIU = 0;
 	}
 }
-
-function CIGTU_CalibrateVmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
+// Задать данные калибровки - 0, 2, 30, 15, сколько итераций?, размер сопротивления
+function CIGTU_CalibrateVmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Vmes, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
@@ -620,8 +620,8 @@ function CIGTU_CalibrateVmes(rangeId, rangeMin, rangeMax, count, verificationCou
 		cigtu_HMIU = 0;
 	}
 }
-
-function CIGTU_VerifyVpotmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
+// Задать данные верификации - какой диапазон (0.3-0.7(11) или 3-9(12), 3, 9, 13, сколько итераций?, размер сопротивления
+function CIGTU_VerifyVpotmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Vpotmes, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
@@ -634,8 +634,8 @@ function CIGTU_VerifyVpotmes(rangeId, rangeMin, rangeMax, count, verificationCou
 		cigtu_HMIU = 0;
 	}
 }
-
-function CIGTU_CalibrateVpotmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
+// Задать данные калибровки - какой диапазон (0.3-0.7(11) или 3-9(12), 3, 9, 13, сколько итераций?, размер сопротивления
+function CIGTU_CalibrateVpotmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Vpotmes, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
@@ -648,8 +648,8 @@ function CIGTU_CalibrateVpotmes(rangeId, rangeMin, rangeMax, count, verification
 		cigtu_HMIU = 0;
 	}
 }
-
-function CIGTU_VerifyVset(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
+// Задать данные верификации - 0, 2, 30, 15, сколько итераций?, размер сопротивления
+function CIGTU_VerifyVset(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Vset, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
@@ -662,8 +662,8 @@ function CIGTU_VerifyVset(rangeId, rangeMin, rangeMax, count, verificationCount,
 		cigtu_HMIU = 0;
 	}
 }
-
-function CIGTU_CalibrateVset(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
+// Задать данные калибровки - 0, 2, 30, 15, сколько итераций?, размер сопротивления
+function CIGTU_CalibrateVset(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Vset, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
@@ -676,8 +676,26 @@ function CIGTU_CalibrateVset(rangeId, rangeMin, rangeMax, count, verificationCou
 		cigtu_HMIU = 0;
 	}
 }
-
-function CIGTU_VerifyImes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
+// Задать данные верификации - диапазон тока, минимум диапазона, максимум диапазона, шаг, сколько итераций?, размер сопротивления
+/*
+case cigtu_Cal_Imes_50_500_mA:
+	return [0.05, 0.5, 0.05];			// [min, max, step] in A 20 Om
+case cigtu_Cal_Imes_5_50_mA:
+	return [0.005, 0.05, 0.01];			// [min, max, step] in A 200 Om
+case cigtu_Cal_Imes_05_5mA:
+	return [3, 27, 2];					// [min, max, step] in V 5.47 kOm
+case cigtu_Cal_Imes_50_500mkA:
+	return [2.5, 25, 2];				// [min, max, step] in V 49.8 kOm
+case cigtu_Cal_Imes_2_50mkA:
+	return [1.1, 28.15, 2];				// [min, max, step] in V 563 kOm
+ase cigtu_Cal_Imes_200_2000nA:
+	return [2, 19.9, 2];				// [min, max, step] in V 9.95 MOm
+case cigtu_Cal_Imes_20_200nA:
+	return [2, 20, 2];					// [min, max, step]	in V 110 MOm
+case cigtu_Cal_Imes_2_20nA:
+	return [5.5, 20, 1];				// [min, max, step]	in V 1 GOm
+					*/
+function CIGTU_VerifyImes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Imes, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
@@ -691,7 +709,7 @@ function CIGTU_VerifyImes(rangeId, rangeMin, rangeMax, count, verificationCount,
 	}
 }
 
-function CIGTU_CalibrateImes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
+function CIGTU_CalibrateImes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Imes, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
