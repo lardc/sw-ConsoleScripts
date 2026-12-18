@@ -203,7 +203,8 @@ function CIGTU_Collect(IterationsCount, CalibrationType, CurrentRange)
 			else
 				KEI_SetCurrentDCRange(cigtu_Values[j] / loadRes);
 			KEI_OPC();
-			KEI_ActivateTrigger();
+            // :INIT без *WAI; таймаут ожидания ~10 с
+            CIGTU_KEI_ActivateTriggerTimeout(10000);
 			if (CurrentRange == cigtu_Cal_Imes_50_500_mA || CurrentRange == cigtu_Cal_Imes_5_50_mA)
 			{ 
 				dev.w(151, CurrentRange);
@@ -225,14 +226,14 @@ function CIGTU_Collect(IterationsCount, CalibrationType, CurrentRange)
 				dev.w(153, CAL_Iges_PulsePlate * 1e-3);
 				dev.c(102);
 			}	
-			while (dev.r(192) != 3) sleep(500);
-			
-			if(dev.r(197) != 1)
-			{
-				PrintStatus()
-				throw new Error('Finished with problem');
-			}
-			
+			// вывод DMM из ожидания тригера в случае ошибки
+            if (!CIGTU_KEI_WaitTriggerTimeout())
+            {
+                PrintStatus();
+                if (dev.r(197) != 1)
+                    throw new Error('Finished with problem');
+                throw new Error('DMM trigger timeout');
+            }
 			// Получаем значения
 			sleep(100);
 			var scdata = CIGTU_KEI_Average();
@@ -516,6 +517,45 @@ function CIGTU_KEI_Init(CalibrationType)
 	}
 }
 //--------------------
+
+// Запуск триггера DMM без *WAI в отличие от KEI_ActivateTrigger
+function CIGTU_KEI_ActivateTriggerTimeout(Timeout_ms)
+{
+    if (typeof Timeout_ms == "undefined")
+        Timeout_ms = 10000;
+    cigtu_kei_TrigTimeoutMs = Timeout_ms;
+    tmc.w(':INIT');
+}
+//--------------------
+
+function CIGTU_KEI_WaitTriggerTimeout()
+{
+    var Timeout_ms = 10000;
+    if (typeof cigtu_kei_TrigTimeoutMs != "undefined")
+        Timeout_ms = cigtu_kei_TrigTimeoutMs;
+    var elapsed = 0;
+    while (elapsed < Timeout_ms)
+    {
+        if (dev.r(192) == 3)
+        {
+            // Фолт блока — синхро могло не прийти, снимаем DMM с WAIT
+            if (dev.r(197) != 1)
+            {
+                tmc.w(":ABOR");
+                return 0;
+            }
+            var n = parseInt(tmc.q(':TRACe:ACTual? "TestBuffer"'), 10);
+            if (n >= BufferLength)
+                return 1;
+        }
+        sleep(100);
+        elapsed += 100;
+    }
+    tmc.w(":ABOR");
+    print("DMM trigger timeout (" + (Timeout_ms / 1000) + " s), sent :ABOR");
+    return 0;
+}
+//--------------------
 //
 function CIGTU_NameSwitch(CalibrationType, CurrentRange) 
 {
@@ -592,8 +632,8 @@ function CIGTU_ApplyHMIUArgs(calType, rangeId, rangeMin, rangeMax, count, verifi
 	cigtu_Res = resistance;
 	CIGTU_Initialize();
 }
-// Задать данные верификации - 0, 2, 30, 15, сколько итераций?, размер сопротивления
-function CIGTU_VerifyVmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
+// Задать данные верификации - 12, 2, 30, 15, сколько итераций?, размер сопротивления
+function CIGTU_VerifyVmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Vmes, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
@@ -606,8 +646,8 @@ function CIGTU_VerifyVmes(rangeId, rangeMin, rangeMax, count, verificationCount,
 		cigtu_HMIU = 0;
 	}
 }
-// Задать данные калибровки - 0, 2, 30, 15, сколько итераций?, размер сопротивления
-function CIGTU_CalibrateVmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
+// Задать данные калибровки - 12, 2, 30, 15, сколько итераций?, размер сопротивления
+function CIGTU_CalibrateVmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Vmes, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
@@ -621,7 +661,7 @@ function CIGTU_CalibrateVmes(rangeId, rangeMin, rangeMax, count, verificationCou
 	}
 }
 // Задать данные верификации - какой диапазон (0.3-0.7(11) или 3-9(12), 3, 9, 13, сколько итераций?, размер сопротивления
-function CIGTU_VerifyVpotmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
+function CIGTU_VerifyVpotmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Vpotmes, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
@@ -635,7 +675,7 @@ function CIGTU_VerifyVpotmes(rangeId, rangeMin, rangeMax, count, verificationCou
 	}
 }
 // Задать данные калибровки - какой диапазон (0.3-0.7(11) или 3-9(12), 3, 9, 13, сколько итераций?, размер сопротивления
-function CIGTU_CalibrateVpotmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
+function CIGTU_CalibrateVpotmes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Vpotmes, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
@@ -648,8 +688,8 @@ function CIGTU_CalibrateVpotmes(rangeId, rangeMin, rangeMax, count, verification
 		cigtu_HMIU = 0;
 	}
 }
-// Задать данные верификации - 0, 2, 30, 15, сколько итераций?, размер сопротивления
-function CIGTU_VerifyVset(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
+// Задать данные верификации - 12, 2, 30, 15, сколько итераций?, размер сопротивления
+function CIGTU_VerifyVset(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Vset, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
@@ -662,8 +702,8 @@ function CIGTU_VerifyVset(rangeId, rangeMin, rangeMax, count, verificationCount,
 		cigtu_HMIU = 0;
 	}
 }
-// Задать данные калибровки - 0, 2, 30, 15, сколько итераций?, размер сопротивления
-function CIGTU_CalibrateVset(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
+// Задать данные калибровки - 12, 2, 30, 15, сколько итераций?, размер сопротивления
+function CIGTU_CalibrateVset(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Vset, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
@@ -695,7 +735,7 @@ case cigtu_Cal_Imes_20_200nA:
 case cigtu_Cal_Imes_2_20nA:
 	return [5.5, 20, 1];				// [min, max, step]	in V 1 GOm
 					*/
-function CIGTU_VerifyImes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
+function CIGTU_VerifyImes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Imes, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
@@ -709,7 +749,7 @@ function CIGTU_VerifyImes(rangeId, rangeMin, rangeMax, count, verificationCount,
 	}
 }
 
-function CIGTU_CalibrateImes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance)
+function CIGTU_CalibrateImes(rangeId, rangeMin, rangeMax, count, verificationCount, resistance, addedResistance)
 {
 	CIGTU_ApplyHMIUArgs(cigtu_Cal_Imes, rangeId, rangeMin, rangeMax, count, verificationCount, resistance);
 	try
